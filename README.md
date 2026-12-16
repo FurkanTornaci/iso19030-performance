@@ -142,7 +142,6 @@ indicators and never replaces them.
 | `--missing-depth` | `fail` | `pass` keeps rows with blank depth (deep water beyond the echo sounder, NOTE 1 of 6.3.2) |
 | `--missing-water-temperature` | `fail` | `pass` keeps rows with blank water temperature |
 | `--wind-source` | `auto` | `relative` or `true` to force one wind source |
-| `--displacement-source` | `auto` | `table` uses the vessel file's hydrostatic table, `file` the data file's column |
 | `--max-wave-height`, `--max-swell-height` | off | Extra wave limits as a sensitivity (outside ISO 19030) |
 | `--displacement-tolerance`, `--trim-tolerance` | 0.05, 0.002 | Curve tolerances (4.5); changes are listed as deviations |
 | `--bootstrap` | 200 | Bootstrap draws for the 95 % intervals; 0 skips them |
@@ -228,7 +227,7 @@ The tests use synthetic voyages with a known speed loss. They check:
 src/iso19030/        the package: schema, io, blocks, wind, curves, performance, reference, indicators,
                      pipeline, plots, report, registry, cli
 templates/           vessel file template, data file template, DATA_FORMAT.md
-vessels/             vessel files, one per ship (example_tanker.yaml and its hydrostatic table)
+vessels/             vessel files, one per ship (example_tanker.yaml)
 data/                ship data files, one per ship (only the synthetic example is kept in git)
 examples/            make_example_data.py, which wrote the synthetic data
 tests/               unit and end-to-end tests on synthetic data

@@ -50,13 +50,6 @@ propulsive_efficiency:
   calm: 0.7
   voyage: 0.7
 
-# Displacement. The data file's displacement column is used where it is filled.
-# A hydrostatic table here fills the rows without it and lets a curve give its
-# draughts instead of its displacement.
-displacement:
-  table: null                          # CSV: first column mean draught (m), header row trims (m, + by the stern),
-                                       # cells displacement (t); see vessels/example_tanker_displacement.csv
-
 # Speed-power reference curves, clause 4.5. One curve per loading condition
 # from model tests (preferred, corrected to full scale) or sea trials, for a
 # clean hull and propeller in calm water.
@@ -67,7 +60,7 @@ speed_power_curves:
     - name: ballast
       draught_fwd_m: 7.2               # REQUIRED; draughts of the model test condition
       draught_aft_m: 9.2
-      displacement_t: 67000            # leave out to read it from the displacement table
+      displacement_t: 67000            # REQUIRED; displacement of the model test condition (t)
       speed_kn: [10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0]   # delivered power at full scale, ideal conditions
       power_kw: [3310, 4445, 5825, 7460, 9400, 11630, 14210]
       method: pchip                    # monotone interpolation between the points

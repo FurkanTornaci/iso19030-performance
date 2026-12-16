@@ -50,7 +50,7 @@ Need:
 | `heading` | deg | required | Heading, true north | gyro compass |
 | `draught_fwd` | m | required | Static draught forward | noon report or loading computer, held until the next report |
 | `draught_aft` | m | required | Static draught aft | as `draught_fwd` |
-| `displacement` | t | required | Displacement. May be left blank when the vessel file has a displacement table | noon report or loading computer |
+| `displacement` | t | required | Displacement at these draughts | noon report or loading computer, held until the next report |
 | `relative_wind_speed` | m/s | one of | Relative wind speed at the anemometer (preferred, Annex E) | anemometer |
 | `relative_wind_direction` | deg | one of | Relative wind direction, 0 = head wind, clockwise from the bow | anemometer |
 | `true_wind_speed` | m/s | one of | True wind speed at the anemometer, if relative wind is not given | ship's wind system or a weather hindcast |
@@ -125,7 +125,10 @@ under 6.3.2.
   run with `--missing-depth pass`, as NOTE 1 of ISO 19030-2 6.3.2 allows.
 - **Draughts** are the static draughts read in port, not dynamic readings
   under way.
-- **Displacement** must match the definition used for the speed-power curves
-  (usually in seawater, in tonnes).
+- **Displacement** must be on the same basis as the speed-power curves
+  (usually in seawater, in tonnes). It picks the reference curve (within 5 %)
+  and scales the expected speed (Formula 1 of ISO 19030-2). If a source gives
+  only draughts, convert them with the ship's hydrostatic tables before
+  writing the file.
 - **Wave height** is not part of ISO 19030. It is used only when a wave limit
   is asked for (`--max-wave-height`), as a sensitivity check.

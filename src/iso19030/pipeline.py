@@ -55,9 +55,6 @@ class Options:
     # "auto" uses relative wind (Annex E) where it is given throughout, else
     # true wind. "relative" or "true" force one.
     wind_source: str = "auto"
-    # "auto": the displacement column of the data file, with the vessel file's
-    # displacement table where a row has none. "table" or "file" force one.
-    displacement_source: str = "auto"
     value: str = "speed_loss"
     bootstrap: int = 200
     trigger_step: str = "30D"
@@ -228,7 +225,7 @@ class Pipeline:
             info["power_source"] = "shaft torque and rpm (Annex B)"
         info.setdefault("power_source", "delivered power column")
 
-        needed = [s.STW, s.POWER, s.SOG, s.HEADING, s.RPM, s.DRAUGHT_FWD, s.DRAUGHT_AFT]
+        needed = [s.STW, s.POWER, s.SOG, s.HEADING, s.RPM, s.DRAUGHT_FWD, s.DRAUGHT_AFT, s.DISPLACEMENT]
         missing = [c for c in needed if not _present(d, c)]
         if missing:
             raise ValueError(f"the data file lacks {missing}; see templates/DATA_FORMAT.md")
@@ -266,30 +263,10 @@ class Pipeline:
         else:
             raise ValueError("the data file has neither relative nor true wind speed and direction")
 
-        # Displacement: the data file's column, the vessel file's table where a row has none.
-        if o.displacement_source not in ("auto", "table", "file"):
-            raise ValueError("displacement_source must be 'auto', 'table' or 'file'")
-        has_file = _present(d, s.DISPLACEMENT)
-        table = v.displacement_table
-        if o.displacement_source == "table" or (o.displacement_source == "auto" and not has_file):
-            if table is None:
-                raise ValueError("no displacement: give a displacement column in the data file or a displacement "
-                                 "table in the vessel file")
-            d[s.DISPLACEMENT] = table(d[s.DRAUGHT_MEAN].to_numpy(), d[s.TRIM].to_numpy())
-            info["displacement_source"] = "displacement table of the vessel file at the given draughts"
-        elif not has_file:
-            raise ValueError("displacement_source='file' but the data file has no displacement")
-        else:
-            cover = float(d[s.DISPLACEMENT].notna().mean())
-            info["displacement_source"] = "displacement column of the data file"
-            if o.displacement_source == "auto" and table is not None and cover < 1.0:
-                gap = d[s.DISPLACEMENT].isna()
-                d.loc[gap, s.DISPLACEMENT] = table(d.loc[gap, s.DRAUGHT_MEAN].to_numpy(),
-                                                   d.loc[gap, s.TRIM].to_numpy())
-                info["displacement_source"] += f"; the displacement table for the {100 * (1 - cover):.1f} % without it"
-            elif cover < 0.9:
-                dev.append(f"Displacement is given for {100 * cover:.0f} % of the rows only and the vessel file has "
-                           "no displacement table; rows without it are invalid.")
+        # Displacement comes from the data file (noon reports or the loading computer); rows without it are invalid.
+        cover = float(d[s.DISPLACEMENT].notna().mean())
+        info["displacement_source"] = "data file" + ("" if cover == 1.0 else
+                                                     f" ({100 * cover:.1f} % of the rows; the others are invalid)")
         return d
 
     # ------------------------------------------------------------------ 2 validate

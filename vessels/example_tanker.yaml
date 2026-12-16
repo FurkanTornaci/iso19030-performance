@@ -28,9 +28,6 @@ propulsive_efficiency:
   calm: 0.7
   voyage: 0.7
 
-displacement:
-  table: example_tanker_displacement.csv
-
 speed_power_curves:
   displacement_tolerance: 0.05
   trim_tolerance_lpp: 0.002

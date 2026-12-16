@@ -99,7 +99,7 @@ DATA_COLUMNS: tuple[Column, ...] = (
            "noon report or loading computer, held between reports"),
     Column(DRAUGHT_AFT, "m", REQUIRED, "Static draught aft", "as draught_fwd",
            "noon report or loading computer, held between reports"),
-    Column(DISPLACEMENT, "t", REQUIRED, "Displacement; may be left out when the vessel file has a displacement table",
+    Column(DISPLACEMENT, "t", REQUIRED, "Displacement at these draughts, in seawater, on the same basis as the speed-power curves",
            "curve choice (4.5) and Admiralty correction (5.4.7)",
            "noon report or loading computer, held between reports"),
     Column(REL_WIND_SPEED, "m/s", ONE_OF, "Relative wind speed at the anemometer (preferred by Annex E)",

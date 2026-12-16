@@ -116,8 +116,6 @@ def cmd_check(args) -> int:
         mark = f"{filled:6.1f}%" if c.name in raw and filled > 0 else "  ---- "
         print(f"{c.name:<26} {c.unit:<6} {c.need:<12} {mark}  {c.meaning}")
         if c.need == s.REQUIRED and filled == 0 and c.name != s.TIMESTAMP:
-            if c.name == s.DISPLACEMENT and vessel.displacement_table is not None:
-                continue
             problems.append(f"{c.name} is required ({c.used_for})")
 
     def has(col: str) -> bool:
@@ -158,7 +156,7 @@ def cmd_run(args) -> int:
         limits=ReferenceLimits(missing_depth=args.missing_depth, missing_water_temperature=args.missing_water_temperature,
                                max_wave_height_m=args.max_wave_height, max_swell_height_m=args.max_swell_height),
         data_points=args.data_points, value=args.value, bootstrap=args.bootstrap,
-        wind_source=args.wind_source, displacement_source=args.displacement_source,
+        wind_source=args.wind_source,
     )
     try:
         result = Pipeline(vessel, options).run(raw)
@@ -206,7 +204,6 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--data-points", choices=["samples", "blocks"], default="samples",
                    help="one data point per sample (default) or per valid 10-min block")
     r.add_argument("--wind-source", choices=["auto", "relative", "true"], default="auto")
-    r.add_argument("--displacement-source", choices=["auto", "table", "file"], default="auto")
     r.add_argument("--missing-depth", choices=["fail", "pass"], default="fail",
                    help="rows with a blank water_depth: fail (default) or pass, as NOTE 1 of 6.3.2 allows "
                         "beyond the echo sounder's range")

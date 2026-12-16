@@ -1,4 +1,4 @@
-"""Speed-power reference curves and displacement tables (ISO 19030-2, 4.5).
+"""Speed-power reference curves (ISO 19030-2, 4.5).
 
 A reference curve holds delivered power against speed through water for one
 loading condition, defined by its displacement and trim. Curves are used only
@@ -8,12 +8,10 @@ the reference conditions (6.3.2) then exclude the data point.
 
 from __future__ import annotations
 
-from pathlib import Path
-from typing import Callable, Sequence
+from typing import Sequence
 
 import numpy as np
-import pandas as pd
-from scipy.interpolate import PchipInterpolator, RegularGridInterpolator
+from scipy.interpolate import PchipInterpolator
 from scipy.optimize import curve_fit
 
 from .constants import DISPLACEMENT_TOLERANCE, TRIM_TOLERANCE_LPP
@@ -153,33 +151,3 @@ class ReferenceCurves:
         score = np.where(ok, rel, np.inf)
         idx = np.argmin(score, axis=1)
         return np.where(np.isfinite(score[np.arange(len(idx)), idx]), idx, -1)
-
-
-class DisplacementTable:
-    """Displacement (t) from mean draught (m) and trim (m), interpolated linearly
-    on the hydrostatic grid; NaN outside it."""
-
-    def __init__(self, draughts: Sequence[float], trims: Sequence[float], displacement: np.ndarray):
-        self.draughts = np.asarray(draughts, float)
-        self.trims = np.asarray(trims, float)
-        grid = np.asarray(displacement, float)
-        if len(self.trims) == 1:   # a table for even keel only
-            self._f = lambda tm, tr: np.interp(tm, self.draughts, grid[:, 0], left=np.nan, right=np.nan)
-        else:
-            rgi = RegularGridInterpolator((self.draughts, self.trims), grid, bounds_error=False, fill_value=np.nan)
-            self._f = lambda tm, tr: rgi(np.column_stack([tm, tr]))
-
-    def __call__(self, mean_draught, trim) -> np.ndarray:
-        tm = np.atleast_1d(np.asarray(mean_draught, float))
-        tr = np.atleast_1d(np.asarray(trim, float)) * np.ones_like(tm)
-        return self._f(tm, tr)
-
-    @classmethod
-    def from_csv(cls, path: str | Path) -> "DisplacementTable":
-        """CSV with mean draught in the first column and one column per trim value,
-        whose header is the trim in metres (positive by the stern)."""
-        t = pd.read_csv(path, index_col=0)
-        return cls(t.index.to_numpy(float), t.columns.astype(float).to_numpy(), t.to_numpy(float))
-
-
-DisplacementFunction = Callable[[np.ndarray, np.ndarray], np.ndarray]

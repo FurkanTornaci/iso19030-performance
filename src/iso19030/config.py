@@ -19,7 +19,7 @@ from typing import Any
 import pandas as pd
 import yaml
 
-from .curves import DisplacementTable, ReferenceCurves, SpeedPowerCurve
+from .curves import ReferenceCurves, SpeedPowerCurve
 from .wind import Coefficients, DraughtInterpolatedCoefficients, WindCoefficients, WindGeometry
 
 DRY_DOCK = "dry_dock"
@@ -49,7 +49,6 @@ class Vessel:
     wind_geometry: WindGeometry
     wind_coefficients: Coefficients
     curves: ReferenceCurves
-    displacement_table: DisplacementTable | None = None
     twin_screw: bool = False
     eta_d0: float = 0.7
     eta_dm: float = 0.7
@@ -84,11 +83,6 @@ class Vessel:
                                 float(w.get("reference_height_m", 10.0)))
         coefficients = _coefficients(w["coefficients"], base)
 
-        table = None
-        disp_cfg = d.get("displacement") or {}
-        if disp_cfg.get("table"):
-            table = DisplacementTable.from_csv(_path(disp_cfg["table"], base))
-
         spc = d["speed_power_curves"]
         curves = []
         for c in spc["curves"]:
@@ -96,9 +90,7 @@ class Vessel:
             trim, tm = a - f, (a + f) / 2.0
             disp = c.get("displacement_t")
             if disp is None:
-                if table is None:
-                    raise ValueError(f"curve {c['name']}: give displacement_t or a displacement table")
-                disp = float(table(tm, trim)[0])
+                raise ValueError(f"curve {c['name']}: give displacement_t, the displacement of its condition (t)")
             if "polynomial" in c:
                 curves.append(SpeedPowerCurve.from_polynomial(
                     c["name"], c["polynomial"], tuple(c["speed_range_kn"]), float(disp), trim, tm,
@@ -119,7 +111,7 @@ class Vessel:
         return cls(
             name=d["name"], lpp=lpp, breadth=breadth, design_draught=t_design,
             wind_geometry=geometry, wind_coefficients=coefficients, curves=reference,
-            displacement_table=table, twin_screw=bool(part.get("twin_screw", False)),
+            twin_screw=bool(part.get("twin_screw", False)),
             eta_d0=float(eff.get("calm", 0.7)), eta_dm=float(eff.get("voyage", eff.get("calm", 0.7))),
             events=events, sources=d.get("sources") or {},
         )
@@ -145,9 +137,6 @@ def load_vessel_file(path: str | Path, _seen: tuple[Path, ...] = ()) -> dict[str
         data = yaml.safe_load(handle) or {}
     if not isinstance(data, dict):
         raise ValueError(f"{path} is not a vessel file: it must hold named sections")
-    table = (data.get("displacement") or {}).get("table")
-    if table:
-        data["displacement"]["table"] = str(_path(table, path.parent))
     coefficients = (data.get("wind") or {}).get("coefficients") or {}
     if coefficients.get("path"):
         coefficients["path"] = str(_path(coefficients["path"], path.parent))

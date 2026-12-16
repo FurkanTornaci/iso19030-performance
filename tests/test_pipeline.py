@@ -60,7 +60,6 @@ def test_template_and_example_vessel_files_load():
         v = Vessel.from_yaml(ROOT / p)
         assert len(v.curves) >= 2
         assert v.wind_geometry.transverse_area > 0
-    assert Vessel.from_yaml(ROOT / "vessels/example_tanker.yaml").displacement_table is not None
 
 
 def _run(vessel, raw, **kw):
@@ -116,6 +115,12 @@ def test_block_data_points_and_saved_outputs(vessel, tmp_path):
 def test_missing_required_column_is_named(vessel):
     raw = synthetic_voyage(hours=1).drop(columns=[s.HEADING])
     with pytest.raises(ValueError, match="heading"):
+        _run(vessel, raw)
+
+
+def test_missing_displacement_is_named(vessel):
+    raw = synthetic_voyage(hours=1).drop(columns=[s.DISPLACEMENT])
+    with pytest.raises(ValueError, match="displacement"):
         _run(vessel, raw)
 
 

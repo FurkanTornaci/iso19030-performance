@@ -65,6 +65,12 @@ def fouling_speed_loss(t: pd.DatetimeIndex) -> np.ndarray:
     return np.where(days < cleaning_day, grown(days), grown(equivalent + days - cleaning_day))
 
 
+def hydrostatic_displacement(v: Vessel, mean_draught, trim) -> np.ndarray:
+    """Displacement (t) of the made-up hull in seawater: block coefficient rising with draught."""
+    cb = 0.78 + 0.05 * (np.asarray(mean_draught) - 6.0) / 9.0
+    return 1.025 * v.lpp * v.breadth * np.asarray(mean_draught) * cb * (1 + 0.002 * np.asarray(trim))
+
+
 def ar1(n: int, dt_s: float, tau_h: float, rng) -> np.ndarray:
     """A stationary autoregressive process with unit variance and time constant tau_h hours."""
     phi = np.exp(-dt_s / (tau_h * 3600.0))
@@ -115,7 +121,7 @@ def make(vessel_file: Path, start: str, end: str, interval_s: float, seed: int) 
     t_aft = t_fwd + trim
     v_set = np.where(cond == "laden", rng.uniform(11.3, 13.5, nl), rng.uniform(12.0, 14.5, nl))
     course = np.where(cond == "laden", 90.0, 270.0) + rng.normal(0, 4, nl)
-    disp_leg = v.displacement_table((t_fwd + t_aft) / 2, t_aft - t_fwd) * (1 + rng.normal(0, 0.004, nl))
+    disp_leg = hydrostatic_displacement(v, (t_fwd + t_aft) / 2, t_aft - t_fwd) * (1 + rng.normal(0, 0.004, nl))
     # In port the ship loads or discharges: the next voyage's draughts apply from the middle of the call.
     nxt = np.minimum(np.arange(nl) + 1, nl - 1)
     src = np.where(at_sea | (since < until), leg, nxt[leg])
