@@ -1,0 +1,73 @@
+{
+  "run_at": "2026-12-16 21:08 UTC",
+  "version": "0.2.0",
+  "vessel": "Example Tanker (synthetic)",
+  "value": "speed_loss",
+  "data_points": "samples",
+  "columns": [
+    "speed_through_water",
+    "speed_over_ground",
+    "delivered_power",
+    "shaft_torque",
+    "shaft_rpm",
+    "heading",
+    "draught_fwd",
+    "draught_aft",
+    "displacement",
+    "relative_wind_speed",
+    "relative_wind_direction",
+    "true_wind_speed",
+    "true_wind_direction",
+    "water_depth",
+    "water_temperature",
+    "air_temperature",
+    "air_pressure",
+    "rudder_angle",
+    "wave_height",
+    "swell_wave_height",
+    "loading_condition",
+    "latitude",
+    "longitude"
+  ],
+  "n_files": 1,
+  "first_time": "2024-01-01 00:00:00+00:00",
+  "last_time": "2025-12-31 23:55:00+00:00",
+  "sampling_interval_s": 300.0,
+  "power_source": "delivered power column",
+  "wind_source": "relative wind, true wind by Annex E",
+  "displacement_source": "data file",
+  "min_samples_per_block": 2,
+  "outliers_by_parameter": {
+    "speed_through_water": 0,
+    "delivered_power": 0,
+    "speed_over_ground": 0,
+    "shaft_rpm": 0,
+    "heading": 5,
+    "true_wind_speed": 5,
+    "true_wind_direction": 9,
+    "rudder_angle": 0,
+    "water_temperature": 0
+  },
+  "depth_source": "data file",
+  "depth_missing_share": 0.0,
+  "water_temperature_source": "data file",
+  "air_source": "data file",
+  "wind_coefficients": "ITTC 2017 tanker ballast conventional_bow at 8.2 m to ITTC 2017 tanker laden conventional_bow at 14.5 m",
+  "curves": [
+    "ballast",
+    "laden"
+  ],
+  "curve_by_condition": {
+    "ballast": {
+      "ballast": 45453,
+      "laden": 0
+    },
+    "laden": {
+      "ballast": 0,
+      "laden": 52591
+    }
+  },
+  "deviations": [
+    "Sampling interval is 300 s; ISO 19030-2 Table 2 asks for 15 s or less (ISO 19030-3, 5.2)."
+  ]
+}

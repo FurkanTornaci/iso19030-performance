@@ -1,0 +1,12 @@
+step,clause,remaining
+Rows in the data file,5.4.4,208829
+Under way: SOG at least 3 kn and power above 0,screen,178398
+Complete data points (no missing value),5.4.5,176957
+No outlier by Chauvenet's criterion,"5.4.5, Annex I",176939
+In a steady 10-min block (validated data set),Annex J,137312
+Water temperature above 2 degC,6.3.2,137312
+True wind 0 to 7.9 m/s at reference height,6.3.2,112500
+"Water depth above max(3 sqrt(B T_M), 2.75 V^2/g)",6.3.2,110855
+Absolute rudder angle below 5 deg,6.3.2,110855
+Displacement and trim within the tolerance of a reference curve,"4.5, 6.3.2",98048
+Corrected power within the range of that curve,6.3.2,98044

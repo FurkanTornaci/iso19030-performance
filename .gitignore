@@ -14,6 +14,8 @@ dist/
 
 # Results
 /out/
+# The example output is kept, except the large per-point tables
+/examples/output/**/*.parquet
 
 # OS
 .DS_Store

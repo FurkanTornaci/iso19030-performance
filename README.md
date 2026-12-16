@@ -37,6 +37,35 @@ iso19030 run example_tanker
 The run takes under a minute. Open `out/example_tanker/report.html` in a
 browser. It holds the figures and every table, and can be sent on its own.
 
+## Example output
+
+[`examples/output/example_tanker/`](examples/output/example_tanker) holds the
+output of that run, so you can see the results without installing anything:
+- [`report.md`](examples/output/example_tanker/report.md), readable on GitHub;
+- `report.html`, a single file to download and open in a browser;
+- the figures;
+- the indicator, daily-value and funnel tables as CSV files.
+
+The large per-point tables (`*.parquet`) are left out.
+
+![Daily speed loss of the synthetic example tanker](examples/output/example_tanker/figures/speed_loss.png)
+
+The daily speed loss of the synthetic tanker under the ISO reference
+conditions. Blue is ballast and orange is laden. The black line is the 30-day
+rolling mean, and the dashed line marks the hull cleaning.
+
+![Performance indicators of the synthetic example tanker](examples/output/example_tanker/figures/indicators.png)
+
+The indicators with 95 % intervals:
+- the in-service performance;
+- the effect of the cleaning.
+
+To write the example output again after changing the code:
+
+```bash
+iso19030 run example_tanker --out examples/output/example_tanker
+```
+
 ## Your own ship
 
 ```bash
@@ -229,7 +258,7 @@ src/iso19030/        the package: schema, io, blocks, wind, curves, performance,
 templates/           vessel file template, data file template, DATA_FORMAT.md
 vessels/             vessel files, one per ship (example_tanker.yaml)
 data/                ship data files, one per ship (only the synthetic example is kept in git)
-examples/            make_example_data.py, which wrote the synthetic data
+examples/            make_example_data.py, which wrote the synthetic data, and output/, the results of the example
 tests/               unit and end-to-end tests on synthetic data
 out/                 results (not kept in git)
 ```
