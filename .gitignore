@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Ship data files stay out of the repository; only the synthetic example is kept.
+/data/*
+!/data/example_tanker.csv.gz
+
+# Results
+/out/
+
+# OS
+.DS_Store

@@ -1,0 +1,98 @@
+# Vessel file: everything about one ship that the method needs, except the
+# measured data (those go in the ship data file, see DATA_FORMAT.md).
+#
+# To add a ship, run `iso19030 new <ship id>` (or copy this file to
+# vessels/<ship id>.yaml), fill in every value marked REQUIRED from the ship's
+# documents, and note under "sources" where each value came from. The ship id
+# is the file name without .yaml; the data file is then data/<ship id>.csv.
+#
+# Units are in the key names. Relative paths are read relative to this file.
+# A sister ship can start with `extends: _my_class.yaml` and give only the
+# values that differ (files starting with "_" are not listed as ships).
+
+name: My Ship                          # REQUIRED; shown in reports only
+
+particulars:
+  lpp_m: 240.0                         # REQUIRED; length between perpendiculars (trim tolerance, 4.5)
+  breadth_m: 42.0                      # REQUIRED; moulded breadth (shallow water limit, 6.3.2; wind area)
+  design_draught_m: 14.5               # REQUIRED; draught at which the wind area and anemometer height are given
+  twin_screw: false                    # true: the data file gives power and rpm per shaft (_port, _stbd)
+
+# Wind resistance correction, ISO 19030-2 Annexes E and G.
+wind:
+  transverse_area_m2: 900.0            # REQUIRED; frontal projected area above water at the design draught
+                                       # (general arrangement drawing or the wind-tunnel report)
+  # Give ONE of the next two heights. Above keel is easier to read off the GA.
+  anemometer_height_above_keel_m: 47.0
+  # anemometer_height_above_waterline_m: 32.5
+  reference_height_m: 10.0             # height the wind coefficients refer to; 10 m if unknown (Annex E)
+  coefficients:
+    # Option 1: ITTC 7.5-04-01-01.1 (2017) table shipped with the package.
+    # `iso19030 ittc` lists the categories.
+    source: ittc
+    ship_type: tanker
+    loading_condition: laden
+    other_details: conventional_bow
+    # Option 1b: two ITTC sets, interpolated linearly in mean draught.
+    # low:  {draught_m: 8.2,  loading_condition: ballast, other_details: conventional_bow}
+    # high: {draught_m: 14.5, loading_condition: laden,   other_details: conventional_bow}
+    #
+    # Option 2: the ship's own wind-tunnel or CFD coefficients, preferred by Annex G.
+    # CSV with columns angle_deg (0 = head wind) and coefficient (drag, positive = resistance).
+    # source: csv
+    # path: my_ship_wind_coefficients.csv
+    # convention: iso                  # "iso": positive is resistance; "ittc": negative is resistance
+
+# Propulsive efficiency in calm water (eta_D0) and in service (eta_DM), Annex G.
+# Leave both at 0.7 when the model tests do not give them; the second term of
+# Formula (G.2) is then zero.
+propulsive_efficiency:
+  calm: 0.7
+  voyage: 0.7
+
+# Displacement. The data file's displacement column is used where it is filled.
+# A hydrostatic table here fills the rows without it and lets a curve give its
+# draughts instead of its displacement.
+displacement:
+  table: null                          # CSV: first column mean draught (m), header row trims (m, + by the stern),
+                                       # cells displacement (t); see vessels/example_tanker_displacement.csv
+
+# Speed-power reference curves, clause 4.5. One curve per loading condition
+# from model tests (preferred, corrected to full scale) or sea trials, for a
+# clean hull and propeller in calm water.
+speed_power_curves:
+  displacement_tolerance: 0.05         # 5 % (4.5); keep unless documented under ISO 19030-3
+  trim_tolerance_lpp: 0.002            # 0.2 % of LPP (4.5); null drops the trim test (listed as a deviation)
+  curves:
+    - name: ballast
+      draught_fwd_m: 7.2               # REQUIRED; draughts of the model test condition
+      draught_aft_m: 9.2
+      displacement_t: 67000            # leave out to read it from the displacement table
+      speed_kn: [10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0]   # delivered power at full scale, ideal conditions
+      power_kw: [3310, 4445, 5825, 7460, 9400, 11630, 14210]
+      method: pchip                    # monotone interpolation between the points
+      source: Model test report, ballast condition
+    - name: laden
+      draught_fwd_m: 14.5
+      draught_aft_m: 14.5
+      displacement_t: 124000
+      speed_kn: [10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0]
+      power_kw: [3920, 5310, 7020, 9070, 11500, 14340, 17630]
+      source: Model test report, design condition
+      # A fitted polynomial P(V) = a V^2 + b V + c (highest power first) also works:
+      # polynomial: [214.39, -3752.7, 20280.0]
+      # speed_range_kn: [10.0, 16.0]
+
+# Dry dockings and maintenance events (6.3.3). start and end are the days the
+# ship was out of service; for a one-day cleaning give start only.
+# kind: dry_dock, or any other word for maintenance (hull_clean,
+# propeller_polish, hull_clean_propeller_polish, ...).
+events:
+  - {kind: dry_dock, start: 2023-12-10, end: 2023-12-28, label: Dry docking}
+  - {kind: hull_clean_propeller_polish, start: 2025-03-15, label: Hull cleaning and propeller polishing}
+
+# Where each value came from; printed at the end of the report.
+sources:
+  particulars: Ship particulars sheet
+  wind: GA drawing (area, anemometer height); ITTC 2017 coefficients (no wind-tunnel data)
+  curves: Model test report

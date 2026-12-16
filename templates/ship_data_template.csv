@@ -1,0 +1,4 @@
+timestamp,speed_through_water,speed_over_ground,delivered_power,shaft_torque,shaft_rpm,heading,draught_fwd,draught_aft,displacement,relative_wind_speed,relative_wind_direction,true_wind_speed,true_wind_direction,water_depth,water_temperature,air_temperature,air_pressure,rudder_angle,wave_height,swell_wave_height,loading_condition,latitude,longitude
+2024-06-12T01:25:00Z,12.07,12.12,7410,829.1,85.4,97.1,14.54,14.42,124850,4.6,46,4.5,229,2924,25.4,23.8,1025,-2.6,1.5,1.4,laden,27.4798,-37.5875
+2024-06-12T01:30:00Z,12.03,11.98,7554,837.6,86.1,97.9,14.54,14.42,124850,4.5,44,4.3,231,3039,25.4,23.2,1025,1.4,1.5,1.4,laden,27.4804,-37.5691
+2024-06-12T01:35:00Z,12.01,11.96,7464,829.2,86,97,14.54,14.42,124850,4.3,57,5.3,233,3108,25.4,23.2,1024.6,0.3,1.5,1.4,laden,27.4809,-37.5507

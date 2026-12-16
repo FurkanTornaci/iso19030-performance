@@ -1,0 +1,61 @@
+# Example vessel for the synthetic sample data in data/example_tanker.csv.gz.
+#
+# A made-up tanker of about Aframax size. None of these numbers belongs to a
+# real ship: they are only plausible, so that `iso19030 run example_tanker`
+# shows every part of the method. Copy templates/vessel_template.yaml (or run
+# `iso19030 new <ship id>`) for a real ship.
+
+name: Example Tanker (synthetic)
+
+particulars:
+  lpp_m: 240.0
+  breadth_m: 42.0
+  design_draught_m: 14.5
+  twin_screw: false
+
+wind:
+  transverse_area_m2: 900.0
+  anemometer_height_above_keel_m: 47.0
+  reference_height_m: 10.0
+  coefficients:
+    # Two ITTC 2017 sets, interpolated linearly in mean draught.
+    source: ittc
+    ship_type: tanker
+    low:  {draught_m: 8.2,  loading_condition: ballast, other_details: conventional_bow}
+    high: {draught_m: 14.5, loading_condition: laden,   other_details: conventional_bow}
+
+propulsive_efficiency:
+  calm: 0.7
+  voyage: 0.7
+
+displacement:
+  table: example_tanker_displacement.csv
+
+speed_power_curves:
+  displacement_tolerance: 0.05
+  trim_tolerance_lpp: 0.002
+  curves:
+    - name: ballast
+      draught_fwd_m: 7.2
+      draught_aft_m: 9.2
+      displacement_t: 67000
+      speed_kn: [10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0]
+      power_kw: [3310, 4445, 5825, 7460, 9400, 11630, 14210]
+      source: synthetic
+    - name: laden
+      draught_fwd_m: 14.5
+      draught_aft_m: 14.5
+      displacement_t: 124000
+      speed_kn: [10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0]
+      power_kw: [3920, 5310, 7020, 9070, 11500, 14340, 17630]
+      source: synthetic
+
+events:
+  - {kind: dry_dock, start: 2023-12-10, end: 2023-12-28, label: Dry docking}
+  - {kind: hull_clean_propeller_polish, start: 2025-03-15, label: Hull cleaning and propeller polishing}
+
+sources:
+  particulars: synthetic example, not a real ship
+  wind: ITTC 7.5-04-01-01.1 (2017) coefficients for a tanker, ballast and laden
+  curves: synthetic, for the example only
+  data: examples/make_example_data.py (known fouling trend, see README)
