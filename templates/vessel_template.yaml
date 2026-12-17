@@ -76,8 +76,9 @@ speed_power_curves:
       # polynomial: [214.39, -3752.7, 20280.0]
       # speed_range_kn: [10.0, 16.0]
 
-# Dry dockings and maintenance events (6.3.3). start and end are the days the
-# ship was out of service; for a one-day cleaning give start only.
+# Dry dockings and maintenance events (6.3.3). They set the periods every
+# indicator compares; see "Events" in the README. start and end are the days
+# the ship was out of service; for a one-day cleaning give start only.
 # kind: dry_dock, or any other word for maintenance (hull_clean,
 # propeller_polish, hull_clean_propeller_polish, ...).
 events:

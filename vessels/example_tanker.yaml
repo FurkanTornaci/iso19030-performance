@@ -47,9 +47,12 @@ speed_power_curves:
       power_kw: [3920, 5310, 7020, 9070, 11500, 14340, 17630]
       source: synthetic
 
+# Dry dockings and maintenance events. They set the periods every indicator
+# compares; see "Events" in the README.
 events:
-  - {kind: dry_dock, start: 2023-12-10, end: 2023-12-28, label: Dry docking}
+  - {kind: dry_dock, start: 2023-12-10, end: 2023-12-28, label: Dry docking 2023}
   - {kind: hull_clean_propeller_polish, start: 2025-03-15, label: Hull cleaning and propeller polishing}
+  - {kind: dry_dock, start: 2025-12-10, end: 2025-12-31, label: Dry docking 2025 (new coating)}
 
 sources:
   particulars: synthetic example, not a real ship

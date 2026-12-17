@@ -30,8 +30,10 @@ TEXT_2 = "#666666"
 GRID = "#e6e6e6"
 WORSE, BETTER = "#ec4647", "#257de0"
 BAND = "#cce3fd"
-ROLLING_DAYS = 30
-ROLLING_MIN_DAYS = 7
+DOCK = "#e4e4e4"
+DOCK_LEAD_DAYS = 31          # the speed-loss figure reaches back to a dry docking this close before the data
+ROLLING_DAYS = 90
+ROLLING_MIN_DAYS = 21
 LABELS = {"speed_loss": "Speed loss PV (%)", "power_increase": "Power increase PPV (%)"}
 NAMES = {"speed_loss": "speed loss PV", "power_increase": "power increase PPV"}
 
@@ -56,9 +58,15 @@ def _thousands(ax, axis: str = "x") -> None:
 
 
 def _events(ax, events, first, last) -> None:
-    """A vertical line at each event in the window, labelled just inside the top of the plot."""
+    """A vertical line at each event in the window, labelled just inside the top of the plot; the
+    time in dry dock is shaded and the line marks the day the ship left it."""
+    shaded = False
     for e in events:
-        at = e.end if e.is_dry_dock else e.start
+        if e.is_dry_dock and e.start < last and e.end + pd.Timedelta(days=1) > first:
+            ax.axvspan(max(e.start, first), min(e.end + pd.Timedelta(days=1), last), color=DOCK, lw=0, zorder=0,
+                       label=None if shaded else "in dry dock")
+            shaded = True
+        at = e.end + pd.Timedelta(days=1) if e.is_dry_dock else e.start
         if not (first <= at <= last):
             continue
         ax.axvline(at, color=TEXT_2, lw=1.0, ls="-" if e.is_dry_dock else "--", zorder=1)
@@ -84,9 +92,16 @@ def speed_loss(result, path: Path) -> bool:
         ax.scatter(part.index, part["mean"], s=10 + 30 * part["size"] / max(part["size"].max(), 1),
                    color=SERIES[slot], marker=MARKERS[slot], alpha=0.55, linewidths=0, zorder=2,
                    label=f"daily mean, {curve} curve")
-    roll = (series[value].resample("D").mean()
-            .rolling(ROLLING_DAYS, min_periods=ROLLING_MIN_DAYS, center=True).mean())
-    ax.plot(roll.index, roll.values, color=TEXT, lw=2.0, zorder=3, label=f"{ROLLING_DAYS}-day rolling mean")
+    # The rolling mean restarts at every event, so that it never averages across a cleaning or a docking.
+    per_day = series[value].resample("D").mean()
+    cuts = sorted({e.start.normalize() for e in result.events}
+                  | {e.end.normalize() + pd.Timedelta(days=1) for e in result.events if e.is_dry_dock})
+    segment = (np.searchsorted(pd.DatetimeIndex(cuts).as_unit("ns").asi8, per_day.index.as_unit("ns").asi8,
+                               side="right") if cuts else np.zeros(len(per_day), int))
+    for k, (_, part) in enumerate(per_day.groupby(segment)):
+        roll = part.rolling(ROLLING_DAYS, min_periods=ROLLING_MIN_DAYS, center=True).mean()
+        ax.plot(roll.index, roll.values, color=TEXT, lw=2.0, zorder=3,
+                label=f"{ROLLING_DAYS}-day rolling mean" if k == 0 else None)
     ax.axhline(0, color=TEXT_2, lw=0.8)
     daily = series[value].resample("D").mean().dropna()
     lo, hi = daily.quantile([0.01, 0.99])
@@ -94,13 +109,17 @@ def speed_loss(result, path: Path) -> bool:
     ax.set_ylim(min(lo - pad, -1), max(hi + pad, 1))
     first = result.info["first_time"].normalize()
     last = result.info["last_time"].normalize() + pd.Timedelta(days=1)
+    # Show the dry docking the data start from, if it ended shortly before them.
+    before = [e.start for e in result.events
+              if e.is_dry_dock and first - pd.Timedelta(days=DOCK_LEAD_DAYS) <= e.end + pd.Timedelta(days=1) <= first]
+    first = min([first, *before]) - pd.Timedelta(days=3) if before else first
     ax.set_xlim(first, last)
     _style(ax)
     _events(ax, result.events, first, last)
     ax.set_ylabel(LABELS.get(value, value), color=TEXT)
     _title(fig, f"{result.vessel}: daily {NAMES.get(value, value)} under the ISO 19030-2 reference conditions "
-                "(solid line: out of dry dock; dashed: maintenance)")
-    ax.legend(loc="lower left", fontsize=8, frameon=False, ncol=len(order) + 1)
+                "(grey: dry dock; dashed: maintenance)")
+    ax.legend(loc="lower left", fontsize=8, frameon=False, ncol=len(order) + 2)
     fig.savefig(path, dpi=150)
     plt.close(fig)
     return True
@@ -149,19 +168,68 @@ def maintenance_trigger(result, path: Path) -> bool:
     trig = ind[ind["indicator"] == "maintenance_trigger"] if not ind.empty else ind
     if trig.empty or trig["value_pp"].notna().sum() < 2:
         return False
-    trig = trig.sort_values("eval_end")
-    x = pd.DatetimeIndex(trig["eval_end"])
     fig, ax = plt.subplots(figsize=(11, 3.4), constrained_layout=True)
-    ax.fill_between(x, trig["ci_low"], trig["ci_high"], color=BAND, lw=0, label="95 % interval", zorder=1)
-    ax.plot(x, trig["value_pp"], color=SERIES[0], lw=2.0, marker="o", ms=4, label="maintenance trigger", zorder=2)
+    # One line per dry-docking interval: each compares against the months after its own out-docking.
+    for k, (_, g) in enumerate(trig.groupby("ref_start", sort=True)):
+        g = g.sort_values("eval_end")
+        x = pd.DatetimeIndex(g["eval_end"])
+        ax.fill_between(x, g["ci_low"], g["ci_high"], color=BAND, lw=0, zorder=1,
+                        label="95 % interval" if k == 0 else None)
+        ax.plot(x, g["value_pp"], color=SERIES[0], lw=2.0, marker="o", ms=4, zorder=2,
+                label="maintenance trigger" if k == 0 else None)
     ax.axhline(0, color=TEXT_2, lw=0.8)
     _style(ax)
+    x = pd.DatetimeIndex(trig["eval_end"])
     first, last = x.min() - pd.Timedelta(days=15), x.max() + pd.Timedelta(days=15)
     ax.set_xlim(first, last)
     _events(ax, result.events, first, last)
     ax.set_ylabel("Change against the period\nafter dry dock (pp)", color=TEXT)
     _title(fig, f"{result.vessel}: maintenance trigger, each 3-month window against the 3 months after out-docking")
-    ax.legend(loc="lower left", fontsize=8, frameon=False)
+    ax.legend(loc="lower left", fontsize=8, frameon=False, ncol=3)
+    fig.savefig(path, dpi=150)
+    plt.close(fig)
+    return True
+
+
+def indicator_periods(result, path: Path) -> bool:
+    """The reference and evaluation period of each indicator on one time line, with the events that set them."""
+    ind = result.indicators
+    if ind.empty:
+        return False
+    docks = {e.end.normalize() + pd.Timedelta(days=1): e for e in result.events if e.is_dry_dock}
+    rows = []
+    for r in ind[ind["indicator"] != "maintenance_trigger"].itertuples():
+        rows.append((r.ref_start, f"{r.indicator.replace('_', ' ').capitalize()}\n{r.event}",
+                     r.ref_start, r.ref_end, r.eval_start, r.eval_end))
+    for start, g in ind[ind["indicator"] == "maintenance_trigger"].groupby("ref_start", sort=True):
+        latest = g.sort_values("eval_end").iloc[-1]
+        dock = docks.get(pd.Timestamp(start))
+        after = f"after {dock.label}" if dock is not None and dock.label else "latest window"
+        rows.append((start, f"Maintenance trigger, latest window\n{after}",
+                     latest.ref_start, latest.ref_end, latest.eval_start, latest.eval_end))
+    if not rows:
+        return False
+    rows.sort(key=lambda r: (pd.Timestamp(r[0]), r[1]))
+    y = np.arange(len(rows))[::-1]
+    fig, ax = plt.subplots(figsize=(11, 1.4 + 0.62 * len(rows)), constrained_layout=True)
+    for yi, (_, _, r0, r1, e0, e1) in zip(y, rows):
+        ax.barh(yi, pd.Timestamp(r1) - pd.Timestamp(r0), left=pd.Timestamp(r0), height=0.5, color=BAND, zorder=2,
+                label="reference period" if yi == y[0] else None)
+        ax.barh(yi, pd.Timestamp(e1) - pd.Timestamp(e0), left=pd.Timestamp(e0), height=0.5, color=SERIES[0],
+                zorder=2, label="evaluation period" if yi == y[0] else None)
+    ax.set_yticks(y, [r[1] for r in rows], fontsize=8)
+    starts = [pd.Timestamp(r[2]) for r in rows] + [result.info["first_time"].normalize()]
+    ends = [pd.Timestamp(r[5]) for r in rows] + [result.info["last_time"].normalize() + pd.Timedelta(days=1)]
+    first, last = min(starts) - pd.Timedelta(days=20), max(ends) + pd.Timedelta(days=20)
+    ax.set_xlim(first, last)
+    ax.set_ylim(y.min() - 0.6, y.max() + 1.3)                 # room for the event labels at the top
+    _style(ax)
+    ax.grid(axis="y", visible=False)
+    ax.grid(axis="x", color=GRID, lw=0.8)
+    _events(ax, result.events, first, last)
+    _title(fig, f"{result.vessel}: the periods each indicator compares, set by the events "
+                "(grey: dry dock; dashed: maintenance)")
+    fig.legend(loc="outside lower left", fontsize=8, frameon=False, ncol=3)
     fig.savefig(path, dpi=150)
     plt.close(fig)
     return True
@@ -201,6 +269,8 @@ def make_figures(result, out: Path) -> list[tuple[str, str]]:
                                        "curve, with a rolling mean and the vessel's events."),
         ("indicators.png", indicators, "ISO 19030 performance indicators with 95 % intervals."),
         ("maintenance_trigger.png", maintenance_trigger, "Maintenance trigger over time."),
+        ("indicator_periods.png", indicator_periods, "The reference and evaluation periods of each indicator, "
+                                                     "set by the dry dockings and maintenance events."),
         ("data_funnel.png", data_funnel, "Data points left after each step of the method."),
     ):
         if maker(result, folder / name):

@@ -7,7 +7,10 @@ hull and propeller fouling trend, so that a run shows the method recovering it:
 * fouling then lowers the speed at a given power, about 3.5 % after one year
   (speed loss PV of -3.5 %);
 * a hull cleaning and propeller polish on 15 Mar 2025 removes 70 % of it,
-  after which fouling builds up again.
+  after which fouling builds up again;
+* a second dry docking, 10 to 31 Dec 2025, cleans the hull and applies a
+  better coating, which fouls to at most 4 % instead of 6 %, so the year
+  after it is better than the year after the first docking.
 
 On top of that the file holds what real data hold: voyages in ballast and
 laden with port calls between them, wind, waves and currents, shallow water
@@ -44,7 +47,11 @@ from iso19030.wind import apply_wind_correction, relative_wind_from_true  # noqa
 OUT_OF_DOCK = pd.Timestamp("2023-12-29", tz="UTC")
 CLEANING = pd.Timestamp("2025-03-15", tz="UTC")
 CLEANING_REMOVES = 0.70           # share of the fouling speed loss removed by the cleaning
+DOCK_2_START = pd.Timestamp("2025-12-10", tz="UTC")   # second dry docking, first and last day in dock
+DOCK_2_END = pd.Timestamp("2025-12-31", tz="UTC")
+OUT_OF_DOCK_2 = DOCK_2_END + pd.Timedelta(days=1)
 FOULING_MAX_PCT = 6.0             # speed loss approaches this for a hull left alone ...
+FOULING_MAX_PCT_NEW_COATING = 4.0  # ... or this with the coating of the second docking ...
 FOULING_DAYS = 400.0              # ... with this time constant
 BALLAST_CURVE_OFFSET_PCT = 1.0    # the ship is this much faster in ballast than the ballast curve says
 MCR_KW, MCR_RPM = 13_500.0, 105.0
@@ -62,7 +69,11 @@ def fouling_speed_loss(t: pd.DatetimeIndex) -> np.ndarray:
     left = (1.0 - CLEANING_REMOVES) * grown(cleaning_day)
     # Regrowth starts from the cleaned state, as if the hull had that many days of fouling.
     equivalent = -FOULING_DAYS * np.log(1.0 + left / FOULING_MAX_PCT)
-    return np.where(days < cleaning_day, grown(days), grown(equivalent + days - cleaning_day))
+    first = np.where(days < cleaning_day, grown(days), grown(equivalent + days - cleaning_day))
+    # The second docking leaves a clean hull with a coating that fouls less.
+    since_dock_2 = np.asarray((t - OUT_OF_DOCK_2) / DAY, float)
+    second = -FOULING_MAX_PCT_NEW_COATING * (1.0 - np.exp(-np.clip(since_dock_2, 0, None) / FOULING_DAYS))
+    return np.where(since_dock_2 >= 0, second, first)
 
 
 def hydrostatic_displacement(v: Vessel, mean_draught, trim) -> np.ndarray:
@@ -77,20 +88,28 @@ def ar1(n: int, dt_s: float, tau_h: float, rng) -> np.ndarray:
     return lfilter([np.sqrt(1 - phi**2)], [1, -phi], rng.standard_normal(n))
 
 
+# Times the ship is out of service: at anchor for the cleaning, then in dry dock.
+STOPS = [(CLEANING - DAY, CLEANING + 2 * DAY), (DOCK_2_START, OUT_OF_DOCK_2)]
+
+
 def schedule(start: pd.Timestamp, end: pd.Timestamp, rng) -> pd.DataFrame:
-    """Port calls and sea passages, alternating laden and ballast; the ship is at anchor on the cleaning day."""
+    """Port calls and sea passages, alternating laden and ballast; the ship stops for the cleaning and the dry dock."""
     legs, t, laden = [], start, False
     while t < end:
         port = pd.Timedelta(hours=float(rng.uniform(30, 72)))
-        legs.append(("port", t, t + port, "laden" if laden else "ballast"))
-        t += port
+        stay = t + port
+        for a, b in STOPS:                                         # a stop that begins in port lengthens the call
+            if t <= a < stay:
+                stay = max(stay, b)
+        legs.append(("port", t, stay, "laden" if laden else "ballast"))
+        t = stay
         laden = not laden
         sea = pd.Timedelta(days=float(rng.uniform(12, 18) if laden else rng.uniform(9, 14)))
-        stop = CLEANING - DAY
-        if t < stop < t + sea:                                     # cut the voyage short for the cleaning
-            legs.append(("sea", t, stop, "laden" if laden else "ballast"))
-            legs.append(("port", stop, stop + 3 * DAY, "laden" if laden else "ballast"))
-            t = stop + 3 * DAY
+        stop = next(((a, b) for a, b in STOPS if t < a < t + sea), None)
+        if stop is not None:                                       # cut the voyage short for the stop
+            legs.append(("sea", t, stop[0], "laden" if laden else "ballast"))
+            legs.append(("port", stop[0], stop[1], "laden" if laden else "ballast"))
+            t = stop[1]
             continue
         legs.append(("sea", t, t + sea, "laden" if laden else "ballast"))
         t += sea
@@ -228,7 +247,7 @@ def main() -> None:
     p.add_argument("--vessel", type=Path, default=ROOT / "vessels" / "example_tanker.yaml")
     p.add_argument("--out", type=Path, default=ROOT / "data" / "example_tanker.csv.gz")
     p.add_argument("--start", default="2024-01-01")
-    p.add_argument("--end", default="2026-01-01")
+    p.add_argument("--end", default="2027-01-01")
     p.add_argument("--interval", type=float, default=300.0, help="seconds between samples (default 300)")
     p.add_argument("--seed", type=int, default=19030)
     a = p.parse_args()

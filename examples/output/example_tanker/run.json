@@ -1,5 +1,5 @@
 {
-  "run_at": "2026-12-16 21:08 UTC",
+  "run_at": "2026-12-17 09:49 UTC",
   "version": "0.2.0",
   "vessel": "Example Tanker (synthetic)",
   "value": "speed_loss",
@@ -31,7 +31,7 @@
   ],
   "n_files": 1,
   "first_time": "2024-01-01 00:00:00+00:00",
-  "last_time": "2025-12-31 23:55:00+00:00",
+  "last_time": "2026-12-31 23:55:00+00:00",
   "sampling_interval_s": 300.0,
   "power_source": "delivered power column",
   "wind_source": "relative wind, true wind by Annex E",
@@ -42,9 +42,9 @@
     "delivered_power": 0,
     "speed_over_ground": 0,
     "shaft_rpm": 0,
-    "heading": 5,
-    "true_wind_speed": 5,
-    "true_wind_direction": 9,
+    "heading": 11,
+    "true_wind_speed": 10,
+    "true_wind_direction": 22,
     "rudder_angle": 0,
     "water_temperature": 0
   },
@@ -59,12 +59,12 @@
   ],
   "curve_by_condition": {
     "ballast": {
-      "ballast": 45453,
+      "ballast": 69396,
       "laden": 0
     },
     "laden": {
       "ballast": 0,
-      "laden": 52591
+      "laden": 72028
     }
   },
   "deviations": [

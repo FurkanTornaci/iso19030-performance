@@ -327,8 +327,10 @@ def compute_indicators(pv: pd.Series, events: Sequence[Event], all_times: pd.Dat
         if pv.index.min() > start + pd.Timedelta(days=MAINTENANCE_MIN_DAYS):
             # The data begin after the reference period; no indicator of this interval can be formed.
             continue
-        rows.append(in_service_performance(pv, dock, min(next_dock, data_end), all_times, bootstrap, seed,
-                                           strata=strata))
+        interval_end = min(next_dock, data_end)
+        if start + pd.Timedelta(days=IN_SERVICE_MIN_DAYS) < interval_end:
+            # Only once the interval runs past its reference year is there anything to evaluate.
+            rows.append(in_service_performance(pv, dock, interval_end, all_times, bootstrap, seed, strata=strata))
         first = start + pd.Timedelta(days=2 * MAINTENANCE_MIN_DAYS)
         ends = pd.date_range(first, min(next_dock, data_end), freq=trigger_step)
         rows += maintenance_trigger(pv, dock, list(ends), all_times, bootstrap=bootstrap, seed=seed, strata=strata)

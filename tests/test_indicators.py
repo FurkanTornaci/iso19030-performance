@@ -113,6 +113,17 @@ def test_compute_indicators_lists_every_indicator_the_events_allow():
     assert np.allclose(table["value_pp"], 0.0)
 
 
+def test_second_dry_docking_gives_dry_docking_performance_and_no_empty_in_service():
+    events = [Event("dry_dock", ts("2023-01-01"), ts("2023-01-10"), "first"),
+              Event("dry_dock", ts("2025-01-01"), ts("2025-01-10"), "second")]
+    pv = pd.concat([hourly("2023-01-11", "2025-01-01", -3.0), hourly("2025-01-11", "2026-01-11", -1.0)])
+    table = compute_indicators(pv, events, trigger_step="90D")
+    ddp = table[table["indicator"] == "dry_docking_performance"]
+    assert len(ddp) == 1 and ddp["value_pp"].iloc[0] == pytest.approx(2.0)
+    # The data end with the second docking's reference year, so only the first interval has an in-service value.
+    assert table.loc[table["indicator"] == "in_service_performance", "event"].tolist() == ["first"]
+
+
 def test_events_outside_the_data_give_no_maintenance_effect():
     pv = hourly("2024-01-01", "2024-03-01", -2.0)
     events = [Event("hull_clean", ts("2023-06-01"), ts("2023-06-01")),

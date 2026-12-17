@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use this software or its results, please cite it as below."
+title: "iso19030-performance: hull and propeller performance after ISO 19030-2"
+abstract: >-
+  Speed loss and the four ISO 19030 hull and propeller performance indicators,
+  with 95 % intervals, from one ship data file, after ISO 19030-2:2016.
+authors:
+  - family-names: Tornaci
+    given-names: Furkan
+    affiliation: "Oldendorff Research Centre (ORC), University of Strathclyde"
+type: software
+version: 0.2.0
+date-released: 2026-12-17
+repository-code: "https://github.com/FurkanTornaci/iso19030-performance"
+keywords:
+  - ISO 19030
+  - hull and propeller performance
+  - biofouling
+  - ship performance monitoring
+  - speed loss

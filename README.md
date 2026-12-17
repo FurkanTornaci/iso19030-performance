@@ -1,10 +1,31 @@
 # iso19030-performance
 
-Hull and propeller performance of a ship from **one data file**, after
-ISO 19030-2:2016. The method gives the speed loss of each sample against the
-ship's speed-power curves, and the four ISO 19030 performance indicators with
-95 % intervals. It writes tables, figures and a report you can open in a
-browser.
+![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-257de0)
+![Method: ISO 19030-2:2016](https://img.shields.io/badge/method-ISO%2019030--2%3A2016-257de0)
+![Synthetic example included](https://img.shields.io/badge/example-synthetic%20tanker-f47230)
+
+**How much has fouling slowed your ship, and what did the last cleaning or dry
+docking buy back?** This package answers both from **one data file**, after
+ISO 19030-2:2016. It gives the speed loss of each sample against the ship's
+speed-power curves and the four ISO 19030 performance indicators with 95 %
+intervals, and writes tables, figures and a report you can open in a browser.
+
+Developed by **Dr Furkan Tornaci** at the **Oldendorff Research Centre (ORC)**,
+University of Strathclyde, as part of the centre's research on ship hull and
+propeller performance.
+
+![Daily speed loss of the synthetic example tanker](examples/output/example_tanker/figures/speed_loss.png)
+
+*Three years of a synthetic tanker: fouling builds up, a hull cleaning wins
+part of the speed back, and a dry docking with a better coating restores it.*
+
+[Quick start](#quick-start) ·
+[Example output](#example-output) ·
+[Your own ship](#your-own-ship) ·
+[Events](#events-dry-dockings-and-maintenance) ·
+[Data sources](#where-to-get-what-the-ship-does-not-log) ·
+[Method](#the-method) ·
+[About](#about)
 
 You provide two files per ship:
 
@@ -17,7 +38,7 @@ The data file combines whatever sources the ship has: a data logger, noon
 reports, the loading computer, a weather hindcast, a depth grid. You merge
 them into one table first; the code reads only that table and fetches nothing.
 
-The repository comes with a synthetic ship and two years of synthetic data,
+The repository comes with a synthetic ship and three years of synthetic data,
 so it runs as soon as it is installed.
 
 ## Quick start
@@ -48,17 +69,25 @@ output of that run, so you can see the results without installing anything:
 
 The large per-point tables (`*.parquet`) are left out.
 
-![Daily speed loss of the synthetic example tanker](examples/output/example_tanker/figures/speed_loss.png)
-
-The daily speed loss of the synthetic tanker under the ISO reference
-conditions. Blue is ballast and orange is laden. The black line is the 30-day
-rolling mean, and the dashed line marks the hull cleaning.
+The figure at the top is the daily speed loss under the ISO reference
+conditions. Blue is ballast and orange is laden. The black line is the 90-day
+rolling mean. The grey bands are the two dry dockings: the one in December
+2023 that the data start from, and the one in December 2025 that puts on the
+better coating. The dashed line marks the hull cleaning.
 
 ![Performance indicators of the synthetic example tanker](examples/output/example_tanker/figures/indicators.png)
 
 The indicators with 95 % intervals:
-- the in-service performance;
+- the dry-docking performance: the year after the 2025 docking against the
+  year after the 2023 one;
+- the in-service performance after the 2023 docking;
 - the effect of the cleaning.
+
+![Maintenance trigger of the synthetic example tanker](examples/output/example_tanker/figures/maintenance_trigger.png)
+
+The maintenance trigger, one line per dry-docking interval. It falls as the
+hull fouls, jumps back at the cleaning, and starts again from the new
+reference after the second docking.
 
 To write the example output again after changing the code:
 
@@ -75,7 +104,8 @@ iso19030 new my_ship               # writes vessels/my_ship.yaml from the templa
 1. Fill in `vessels/my_ship.yaml`. Every value marked REQUIRED comes from the
    ship's documents: particulars and the GA drawing for the wind area and
    anemometer height, model tests or sea trials for the speed-power curves.
-   Add the dry dockings and hull or propeller cleanings under `events`.
+   List the dry dockings and hull or propeller cleanings under `events` (see
+   [Events](#events-dry-dockings-and-maintenance)).
 2. Save the ship's data as `data/my_ship.csv` in the template format (see
    [`templates/DATA_FORMAT.md`](templates/DATA_FORMAT.md)).
 3. Check the data, then run:
@@ -91,6 +121,51 @@ ship ids you can give paths: `iso19030 run path/to/ship.yaml path/to/data.csv --
 Ship data and results are ignored by git (`data/` and `out/`), except the
 synthetic example. Vessel files are not ignored. Keep a private copy of this
 repository for real ships if their particulars are confidential.
+
+## Events: dry dockings and maintenance
+
+Every indicator compares an evaluation period with a reference period, and the
+events in the vessel file set those periods. List each dry docking and each
+hull cleaning or propeller polishing under `events`, as in the example:
+
+```yaml
+events:
+  - {kind: dry_dock, start: 2023-12-10, end: 2023-12-28, label: Dry docking 2023}
+  - {kind: hull_clean_propeller_polish, start: 2025-03-15, label: Hull cleaning and propeller polishing}
+  - {kind: dry_dock, start: 2025-12-10, end: 2025-12-31, label: Dry docking 2025 (new coating)}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `kind` | `dry_dock`, or any other word for maintenance in service: `hull_clean`, `propeller_polish`, `hull_clean_propeller_polish` |
+| `start`, `end` | The first and last day out of service. A one-day job needs only `start` |
+| `label` | The name shown in the tables, the report and the figures |
+
+A dry docking starts a new interval, and each period starts on the day after
+an event ends. The run forms every indicator that the events and the data
+allow (ISO 19030-2, 6.3.3):
+
+| Indicator | Reference period | Evaluation period | Formed when |
+| --- | --- | --- | --- |
+| Dry-docking performance | The year after each earlier dry docking | The year after the latest dry docking | Two dry dockings lie in the data |
+| In-service performance | The first year after a dry docking | The rest of the interval, up to the next docking | The interval runs past its first year |
+| Maintenance trigger | The first 3 months after a dry docking | A 3-month window, moved on every 30 days | From 6 months after the docking |
+| Maintenance effect | The 3 months before a cleaning or polishing | The 3 months after it | The data cover both sides of the event |
+
+![Indicator periods of the synthetic example tanker](examples/output/example_tanker/figures/indicator_periods.png)
+
+Each run draws its periods like this (`figures/indicator_periods.png`), so you
+can see at a glance which events set which comparison. Some rules follow from
+the table:
+- periods shorter than the standard asks (a year, or 3 months) are still
+  computed, with a note in the table and the report;
+- maintenance-effect periods stop at a neighbouring event, so that each covers
+  one hull condition;
+- a dry docking more than 3 months before the data begin leaves no reference
+  period in the data, so its interval gives no in-service performance or
+  maintenance trigger.
+
+An event you learn of later is one more line in the vessel file and a new run.
 
 ## What the data file holds
 
@@ -112,6 +187,29 @@ that check, and the report lists it. [`templates/DATA_FORMAT.md`](templates/DATA
 gives every column with its unit, typical source and unit conversions, and
 shows how to merge noon reports into logger data.
 
+## Where to get what the ship does not log
+
+ISO 19030-2 asks for values measured on board. Where a ship has no sensor,
+these sources can fill the column. Look each value up at the sample's time and
+position; hourly values serve samples of any interval.
+
+| Column | Source | Access |
+| --- | --- | --- |
+| `air_temperature`, `air_pressure` | [Open-Meteo Historical Weather API](https://open-meteo.com/en/docs/historical-weather-api): the ERA5 reanalysis, hourly, from 1940, about five days behind | Free for non-commercial use without sign-up, 10,000 calls a day. Commercial use needs a paid plan that includes the historical API |
+| | [ERA5 from the Copernicus Climate Data Store](https://cds.climate.copernicus.eu): hourly, 0.25° grid | Free account. CC-BY 4.0 licence, so commercial use is allowed with credit. Requests wait in a queue, often for hours |
+| `water_temperature` | [Open-Meteo Marine API](https://open-meteo.com/en/docs/marine-weather-api): sea surface temperature, hourly, 0.5° grid, from late 2022 | As Open-Meteo above |
+| | ERA5 sea surface temperature (Copernicus Climate Data Store) | As ERA5 above; covers the years before 2022 |
+| | [Copernicus Marine Service](https://marine.copernicus.eu), OSTIA: daily, 0.05° grid | Free account |
+| `wave_height`, `swell_wave_height` | Open-Meteo Marine API, or ERA5 ocean waves (0.5° grid) | As above |
+| `water_depth` | [GEBCO](https://www.gebco.net) global grid (15 arc-seconds), or [NOAA ETOPO](https://www.ncei.noaa.gov/products/etopo-global-relief-model) | Free download |
+| `draught_fwd`, `draught_aft`, `displacement`, `loading_condition` | Noon reports, draught gauges, the loading computer, the hydrostatic tables | The ship operator |
+| Speed-power curves (vessel file) | Model tests or sea trials | The shipyard or the ship owner |
+
+Wind should come from the ship's own anemometer, as the wind correction of
+ISO 19030-2 assumes. True wind from a hindcast can stand in; the run lists it
+as a deviation. [`templates/DATA_FORMAT.md`](templates/DATA_FORMAT.md#combining-sources-into-one-file)
+shows how to merge these sources with the logger data.
+
 ## What a run writes
 
 `out/<ship>/` holds the following.
@@ -119,9 +217,10 @@ shows how to merge noon reports into logger data.
 | File | Content |
 | --- | --- |
 | `report.html` | The report with figures embedded; `report.md` is the same as text |
-| `figures/speed_loss.png` | Daily mean speed loss under reference conditions, by loading condition, with a 30-day rolling mean and the events |
+| `figures/speed_loss.png` | Daily mean speed loss under reference conditions, by loading condition, with a 90-day rolling mean and the events |
 | `figures/indicators.png` | The ISO 19030 indicators with 95 % intervals |
-| `figures/maintenance_trigger.png` | The maintenance trigger, window by window |
+| `figures/maintenance_trigger.png` | The maintenance trigger, window by window, one line per dry-docking interval |
+| `figures/indicator_periods.png` | The reference and evaluation periods of each indicator, with the events that set them |
 | `figures/data_funnel.png` | Data points left after each filter step |
 | `indicators.csv` | In-service performance, maintenance trigger, maintenance effect and dry-docking performance, each with its reference and evaluation periods, point counts and 95 % interval |
 | `indicators_by_condition.csv` | The same indicators formed within each loading condition (outside ISO 19030; see below) |
@@ -157,7 +256,8 @@ ship unequally, a change in the share of ballast sailing moves the pooled
 indicator by itself. The run therefore also forms each indicator within each
 loading condition, ballast against ballast and laden against laden, and
 combines them. This is outside ISO 19030. It is reported beside the ISO
-indicators and never replaces them.
+indicators and never replaces them. The synthetic example below shows the
+case.
 
 ## Options
 
@@ -191,15 +291,17 @@ result.save("out/example_tanker")
 ## The synthetic example
 
 `vessels/example_tanker.yaml` describes a made-up tanker of about Aframax
-size. `data/example_tanker.csv.gz` holds two years of 5-minute samples
-(2024 to 2025, about 209,000 rows, every template column filled). It was
+size. `data/example_tanker.csv.gz` holds three years of 5-minute samples
+(2024 to 2026, about 314,000 rows, every template column filled). It was
 written by [`examples/make_example_data.py`](examples/make_example_data.py)
-with a known fouling trend:
+with a known fouling history:
 
 - the ship leaves dry dock on 29 Dec 2023 with a clean hull;
 - fouling lowers its speed at a given power by about 3.5 % in the first year;
 - a hull cleaning and propeller polish on 15 Mar 2025 removes 70 % of the
-  fouling, which then builds up again.
+  fouling, which then builds up again;
+- a second dry docking, 10 to 31 Dec 2025, leaves a clean hull with a better
+  coating, which fouls to at most 4 % instead of 6 %.
 
 The data also hold the problems of real data:
 - ballast and laden voyages, with port calls between them;
@@ -209,11 +311,23 @@ The data also hold the problems of real data:
 - some part-laden voyages that no reference curve fits;
 - a ballast curve that is 1 % pessimistic.
 
-A run recovers the fouling trend:
-- the maintenance trigger falls to about −2.9 percentage points before the
-  cleaning;
-- the maintenance effect of the cleaning is about +2.1 percentage points;
-- the funnel shows each filter at work.
+A run recovers the history. The table sets each indicator, in percentage
+points, against the change built into the data over the same data points.
+
+| Indicator | ISO, pooled | By loading condition | Built in |
+| --- | ---: | ---: | ---: |
+| Dry-docking performance, 2025 docking | +0.74 | +0.73 | +0.65 |
+| In-service performance, 2023 docking | −0.46 | −0.47 | −0.55 |
+| Maintenance trigger, last window before the cleaning | −1.94 | −2.62 | −2.71 |
+| Maintenance effect of the cleaning | +1.61 | +2.11 | +2.00 |
+
+The pooled trigger before the cleaning and the pooled cleaning effect fall
+short of the built-in change. The months before the cleaning were 87 % in
+ballast, against 41 % in the reference period, and the ballast curve is 1 %
+pessimistic, so the change of mix hides part of the fouling. Formed within
+each loading condition, every indicator comes within about 0.1 pp of the
+built-in change. The funnel shows each filter at work: 141,424 of the 313,847
+rows remain as reference data points.
 
 None of these numbers describe a real ship.
 
@@ -235,8 +349,8 @@ The tests use synthetic voyages with a known speed loss. They check:
 - **The ISO 19030 standards.** They are sold by ISO and are not part of this
   repository. The code cites clause numbers so that each step can be checked
   against them.
-- **Weather and depth data.** Put them in the data file (see
-  [`templates/DATA_FORMAT.md`](templates/DATA_FORMAT.md)).
+- **Weather and depth data.** Put them in the data file; see
+  [where to get them](#where-to-get-what-the-ship-does-not-log).
 
 ## References
 
@@ -262,3 +376,20 @@ examples/            make_example_data.py, which wrote the synthetic data, and o
 tests/               unit and end-to-end tests on synthetic data
 out/                 results (not kept in git)
 ```
+
+## About
+
+iso19030-performance was developed by **Dr Furkan Tornaci** at the
+**Oldendorff Research Centre (ORC)**, University of Strathclyde, as part of
+the centre's research on ship hull and propeller performance. It turns the
+default method of ISO 19030-2 into a tool that runs on any ship with a data
+logger, and documents every departure from the standard.
+
+If you use the code or its results in a report or a paper, please cite it:
+
+> Tornaci, F. (2026). *iso19030-performance: hull and propeller performance
+> after ISO 19030-2*. Oldendorff Research Centre, University of Strathclyde.
+> https://github.com/FurkanTornaci/iso19030-performance
+
+GitHub's "Cite this repository" button gives the same reference from
+[`CITATION.cff`](CITATION.cff).
