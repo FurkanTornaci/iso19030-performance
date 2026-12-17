@@ -10,9 +10,9 @@ ISO 19030-2:2016. It gives the speed loss of each sample against the ship's
 speed-power curves and the four ISO 19030 performance indicators with 95 %
 intervals, and writes tables, figures and a report you can open in a browser.
 
-Developed by **Dr Furkan Tornaci** at the **Oldendorff Research Centre (ORC)**,
-University of Strathclyde, as part of the centre's research on ship hull and
-propeller performance.
+Developed by **Dr Furkan Tornaci** at the **Oldendorff Research Centre for
+Sustainable Shipping (ORC)**, University of Strathclyde, as part of the centre's
+research on ship hull and propeller performance.
 
 ![Daily speed loss of the synthetic example tanker](examples/output/example_tanker/figures/speed_loss.png)
 
@@ -25,7 +25,8 @@ part of the speed back, and a dry docking with a better coating restores it.*
 [Events](#events-dry-dockings-and-maintenance) ·
 [Data sources](#where-to-get-what-the-ship-does-not-log) ·
 [Method](#the-method) ·
-[About](#about)
+[About](#about) ·
+[How to cite](#how-to-cite)
 
 You provide two files per ship:
 
@@ -384,16 +385,43 @@ out/                 results (not kept in git)
 ## About
 
 iso19030-performance was developed by **Dr Furkan Tornaci** at the
-**Oldendorff Research Centre (ORC)**, University of Strathclyde, as part of
-the centre's research on ship hull and propeller performance. It turns the
-default method of ISO 19030-2 into a tool that runs on any ship with a data
-logger, and documents every departure from the standard.
+**Oldendorff Research Centre for Sustainable Shipping (ORC)**, Department of
+Naval Architecture, Ocean and Marine Engineering, University of Strathclyde,
+Glasgow, United Kingdom, as part of the centre's research on ship hull and
+propeller performance. It turns the default method of ISO 19030-2 into a tool
+that runs on any ship with a data logger, and documents every departure from
+the standard.
 
-If you use the code or its results in a report or a paper, please cite it:
+## How to cite
 
-> Tornaci, F. (2026). *iso19030-performance: hull and propeller performance
-> after ISO 19030-2*. Oldendorff Research Centre, University of Strathclyde.
+If you use the code or its results in a report, a presentation or a paper,
+please cite the software:
+
+> Tornaci, F., Uzun, D., Koksal, O., Turan, O., & Atlar, M. (2026).
+> *iso19030-performance: Hull and propeller performance analysis based on
+> ISO 19030-2* (Version 0.2.0) [Computer software]. Oldendorff Research
+> Centre for Sustainable Shipping, University of Strathclyde.
 > https://github.com/FurkanTornaci/iso19030-performance
 
-GitHub's "Cite this repository" button gives the same reference from
-[`CITATION.cff`](CITATION.cff).
+```bibtex
+@software{tornaci_iso19030_performance_2026,
+  author       = {Tornaci, Furkan and Uzun, Dogancan and Koksal, Ozge and Turan, Osman and Atlar, Mehmet},
+  title        = {{iso19030-performance}: Hull and propeller performance analysis based on {ISO} 19030-2},
+  year         = {2026},
+  version      = {0.2.0},
+  organization = {Oldendorff Research Centre for Sustainable Shipping, University of Strathclyde},
+  url          = {https://github.com/FurkanTornaci/iso19030-performance}
+}
+```
+
+Give the version you used; each report states it in its first lines. If your
+LaTeX style does not know `@software`, use `@misc`.
+
+The method comes from the standard, so please cite it as well:
+
+> International Organization for Standardization. (2016). *Ships and marine
+> technology — Measurement of changes in hull and propeller performance —
+> Part 2: Default method* (ISO Standard No. 19030-2:2016).
+
+The same details are in [`CITATION.cff`](CITATION.cff), which GitHub reads for
+its "Cite this repository" button.

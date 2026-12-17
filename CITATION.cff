@@ -1,14 +1,24 @@
 cff-version: 1.2.0
-message: "If you use this software or its results, please cite it as below."
-title: "iso19030-performance: hull and propeller performance after ISO 19030-2"
+message: "If you use this software or its results, please cite it as below, and cite ISO 19030-2 for the method."
+type: software
+title: "iso19030-performance: Hull and propeller performance analysis based on ISO 19030-2"
 abstract: >-
-  Speed loss and the four ISO 19030 hull and propeller performance indicators,
-  with 95 % intervals, from one ship data file, after ISO 19030-2:2016.
+  A Python package that computes the speed loss of a ship and the four ISO 19030
+  hull and propeller performance indicators, with 95 % intervals, from one data
+  file per ship. It follows the default method of ISO 19030-2:2016 and lists
+  every departure from it in the report of each run.
 authors:
   - family-names: Tornaci
     given-names: Furkan
-    affiliation: "Oldendorff Research Centre (ORC), University of Strathclyde"
-type: software
+    affiliation: "Oldendorff Research Centre for Sustainable Shipping, Department of Naval Architecture, Ocean and Marine Engineering, University of Strathclyde, Glasgow, United Kingdom"
+  - family-names: Uzun
+    given-names: Dogancan
+  - family-names: Koksal
+    given-names: Ozge
+  - family-names: Turan
+    given-names: Osman
+  - family-names: Atlar
+    given-names: Mehmet
 version: 0.2.0
 date-released: 2026-12-17
 repository-code: "https://github.com/FurkanTornaci/iso19030-performance"
@@ -18,3 +28,18 @@ keywords:
   - biofouling
   - ship performance monitoring
   - speed loss
+references:
+  - type: standard
+    title: "Ships and marine technology — Measurement of changes in hull and propeller performance — Part 2: Default method"
+    authors:
+      - name: "International Organization for Standardization"
+    number: "ISO 19030-2:2016"
+    year: 2016
+    notes: "The method the package implements."
+  - type: standard
+    title: "Preparation, conduct and analysis of speed/power trials"
+    authors:
+      - name: "International Towing Tank Conference"
+    number: "ITTC Recommended Procedure 7.5-04-01-01.1"
+    year: 2017
+    notes: "Source of the wind resistance coefficients."
