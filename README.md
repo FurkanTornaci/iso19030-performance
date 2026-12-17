@@ -71,9 +71,13 @@ The large per-point tables (`*.parquet`) are left out.
 
 The figure at the top is the daily speed loss under the ISO reference
 conditions. Blue is ballast and orange is laden. The black line is the 90-day
-rolling mean. The grey bands are the two dry dockings: the one in December
-2023 that the data start from, and the one in December 2025 that puts on the
-better coating. The dashed line marks the hull cleaning.
+rolling mean, restarted at every event. Each grey band is a dry docking and
+the first 3 months of sailing after it: the one in December 2023 that the data
+start from, and the one in December 2025 that puts on the better coating.
+Those 3 months are the reference of the maintenance trigger, and the dashed
+line in each band marks their mean (−1.0 % after the 2023 docking, −0.3 %
+after the 2025 one), so every later point can be read against it. The dashed
+vertical line marks the hull cleaning.
 
 ![Performance indicators of the synthetic example tanker](examples/output/example_tanker/figures/indicators.png)
 
@@ -217,7 +221,7 @@ shows how to merge these sources with the logger data.
 | File | Content |
 | --- | --- |
 | `report.html` | The report with figures embedded; `report.md` is the same as text |
-| `figures/speed_loss.png` | Daily mean speed loss under reference conditions, by loading condition, with a 90-day rolling mean and the events |
+| `figures/speed_loss.png` | Daily mean speed loss under reference conditions, by loading condition, with a 90-day rolling mean, the events, and each dry docking shaded with the 3 months after it and their mean |
 | `figures/indicators.png` | The ISO 19030 indicators with 95 % intervals |
 | `figures/maintenance_trigger.png` | The maintenance trigger, window by window, one line per dry-docking interval |
 | `figures/indicator_periods.png` | The reference and evaluation periods of each indicator, with the events that set them |

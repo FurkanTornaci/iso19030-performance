@@ -1,6 +1,6 @@
 # ISO 19030 analysis: Example Tanker (synthetic)
 
-Run 2026-12-17 09:49 UTC with iso19030 0.2.0. Performance value: speed loss PV (%), 5.4.7.
+Run 2026-12-17 11:05 UTC with iso19030 0.2.0. Performance value: speed loss PV (%), 5.4.7.
 
 ## Figures
 

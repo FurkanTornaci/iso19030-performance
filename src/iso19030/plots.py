@@ -21,6 +21,7 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
 from . import schema as s  # noqa: E402
+from .constants import MAINTENANCE_MIN_DAYS  # noqa: E402
 
 # Categorical slots in fixed order (validated for colour-vision deficiency), text inks and the diverging pair.
 SERIES = ["#257de0", "#f47230", "#00b894"]
@@ -57,14 +58,17 @@ def _thousands(ax, axis: str = "x") -> None:
     (ax.xaxis if axis == "x" else ax.yaxis).set_major_formatter(fmt)
 
 
-def _events(ax, events, first, last) -> None:
-    """A vertical line at each event in the window, labelled just inside the top of the plot; the
-    time in dry dock is shaded and the line marks the day the ship left it."""
+def _events(ax, events, first, last, after_days: float = 0) -> None:
+    """A vertical line at each event in the window, labelled just inside the top of the plot. The time in
+    dry dock is shaded, together with the first after_days after it, and the line marks the day the ship
+    left the dock."""
     shaded = False
+    label = f"dry dock and the {after_days / 30:.0f} months after" if after_days else "in dry dock"
     for e in events:
-        if e.is_dry_dock and e.start < last and e.end + pd.Timedelta(days=1) > first:
-            ax.axvspan(max(e.start, first), min(e.end + pd.Timedelta(days=1), last), color=DOCK, lw=0, zorder=0,
-                       label=None if shaded else "in dry dock")
+        out = e.end + pd.Timedelta(days=1)
+        if e.is_dry_dock and e.start < last and out + pd.Timedelta(days=after_days) > first:
+            ax.axvspan(max(e.start, first), min(out + pd.Timedelta(days=after_days), last), color=DOCK, lw=0,
+                       zorder=0, label=None if shaded else label)
             shaded = True
         at = e.end + pd.Timedelta(days=1) if e.is_dry_dock else e.start
         if not (first <= at <= last):
@@ -115,10 +119,24 @@ def speed_loss(result, path: Path) -> bool:
     first = min([first, *before]) - pd.Timedelta(days=3) if before else first
     ax.set_xlim(first, last)
     _style(ax)
-    _events(ax, result.events, first, last)
+    # Grey: the dry dock and the months after it, the reference period of the maintenance trigger (6.3.3.4).
+    # Their mean is marked, so that every later point can be read against it.
+    _events(ax, result.events, first, last, after_days=MAINTENANCE_MIN_DAYS)
+    for e in result.events:
+        if not e.is_dry_dock:
+            continue
+        a = e.end.normalize() + pd.Timedelta(days=1)
+        b = a + pd.Timedelta(days=MAINTENANCE_MIN_DAYS)
+        inside = series[value][(series.index >= a) & (series.index < b)]
+        if inside.empty or b <= first or a >= last:
+            continue
+        mean = float(inside.mean())
+        ax.hlines(mean, max(a, first), min(b, last), color=TEXT, lw=1.2, ls=(0, (4, 2)), zorder=4)
+        ax.annotate(f"3-month mean {mean:+.1f} %", xy=(min(b, last), mean), xytext=(4, 0), textcoords="offset points",
+                    ha="left", va="center", fontsize=7.5, color=TEXT,
+                    bbox=dict(boxstyle="square,pad=0.15", fc="white", ec="none", alpha=0.85), zorder=5)
     ax.set_ylabel(LABELS.get(value, value), color=TEXT)
-    _title(fig, f"{result.vessel}: daily {NAMES.get(value, value)} under the ISO 19030-2 reference conditions "
-                "(grey: dry dock; dashed: maintenance)")
+    _title(fig, f"{result.vessel}: daily {NAMES.get(value, value)} under the ISO 19030-2 reference conditions")
     ax.legend(loc="lower left", fontsize=8, frameon=False, ncol=len(order) + 2)
     fig.savefig(path, dpi=150)
     plt.close(fig)
@@ -182,7 +200,7 @@ def maintenance_trigger(result, path: Path) -> bool:
     x = pd.DatetimeIndex(trig["eval_end"])
     first, last = x.min() - pd.Timedelta(days=15), x.max() + pd.Timedelta(days=15)
     ax.set_xlim(first, last)
-    _events(ax, result.events, first, last)
+    _events(ax, result.events, first, last, after_days=MAINTENANCE_MIN_DAYS)
     ax.set_ylabel("Change against the period\nafter dry dock (pp)", color=TEXT)
     _title(fig, f"{result.vessel}: maintenance trigger, each 3-month window against the 3 months after out-docking")
     ax.legend(loc="lower left", fontsize=8, frameon=False, ncol=3)
